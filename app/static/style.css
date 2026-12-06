@@ -1,0 +1,322 @@
+/* ---------------------------------------------------------------- tokens */
+
+:root {
+  --bg: #FBF7F0;        /* cream page */
+  --ink: #2B2A33;       /* text, outlines, shadows */
+  --muted: #5E5C66;     /* secondary text */
+  --card: #FFFFFF;
+  --table-head: #F3EEE4;
+  --row-line: #EDE7DC;
+  --danger: #B4323A;
+  --label: #6B4FA8;     /* category label on the detail page */
+  --lavender: #CDB8F0;  /* cover colors, one per category */
+  --mint: #BFE3D0;
+  --peach: #F6C9AE;
+  --sky: #B9D7F2;
+  --butter: #F3E3A1;
+}
+
+/* ---------------------------------------------------------------- page */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Nunito, sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 16px 64px;
+}
+
+h1 { margin: 0; font-size: 34px; font-weight: 800; }
+h2 { margin: 0; font-size: 20px; font-weight: 800; }
+a { color: var(--ink); }
+.muted { margin: 4px 0 0; color: var(--muted); }
+.error { margin: 0; color: var(--danger); font-weight: 700; }
+.error:empty { display: none; }
+
+[hidden] { display: none !important; } /* hidden always wins, even over display: flex */
+
+.screen { display: flex; flex-direction: column; gap: 24px; }
+
+.screen-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.back-link {
+  align-self: flex-start;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Admin page: three sections, separated by a line */
+.admin-section { display: flex; flex-direction: column; gap: 12px; }
+.admin-section + .admin-section { padding-top: 32px; border-top: 2px solid var(--row-line); }
+
+/* ---------------------------------------------------------------- top nav */
+
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--card);
+}
+
+.top-nav a {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.top-nav .brand { margin-right: auto; padding-left: 0; font-weight: 800; font-size: 18px; }
+.top-nav a.active { background: var(--ink); color: var(--bg); }
+
+/* ---------------------------------------------------------------- buttons and pills */
+
+.button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button.primary { background: var(--lavender); font-weight: 800; box-shadow: 3px 3px 0 var(--ink); }
+.button.danger { background: var(--danger); color: var(--card); font-weight: 800; box-shadow: 3px 3px 0 var(--ink); }
+.button.danger-outline { border-color: var(--danger); color: var(--danger); }
+.button.small { padding: 6px 14px; font-size: 14px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font-weight: 600; background: transparent; }
+.pill.active { background: var(--ink); color: var(--bg); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-size: 14px;
+  font-weight: 700;
+}
+.chip.in-stock { background: var(--mint); }
+.chip.sold-out { background: var(--peach); }
+
+/* ---------------------------------------------------------------- covers (color = category) */
+
+.cover {
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--lavender);
+  box-shadow: 4px 4px 0 var(--ink);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.cover-large { width: 260px; height: 360px; flex-shrink: 0; padding: 20px; font-size: 26px; box-shadow: 6px 6px 0 var(--ink); }
+.cover-medium { width: 200px; height: 280px; flex-shrink: 0; box-shadow: 5px 5px 0 var(--ink); }
+.cover-tiny { width: 64px; height: 88px; padding: 0; border-radius: 10px; box-shadow: none; transform: rotate(-6deg); }
+.cover-spine { width: 28px; height: 38px; padding: 0; border-radius: 6px; box-shadow: none; }
+
+.lavender { background: var(--lavender); }
+.mint { background: var(--mint); }
+.peach { background: var(--peach); }
+.sky { background: var(--sky); }
+.butter { background: var(--butter); }
+
+/* ---------------------------------------------------------------- shelf */
+
+.book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px;
+}
+
+.book-card { display: flex; flex-direction: column; gap: 12px; text-decoration: none; }
+.book-card .cover { height: 260px; }
+.book-card:hover .cover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+.book-card-title { font-size: 16px; font-weight: 700; }
+.book-card-author { font-size: 14px; color: var(--muted); }
+.book-card-price { font-size: 14px; font-weight: 700; }
+.book-card-text { display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------------------------------------------------------------- book detail */
+
+.book-detail { display: flex; flex-wrap: wrap; gap: 48px; }
+.book-info { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 18px; }
+.category-label { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
+.author-line { margin: 0; font-size: 18px; color: var(--muted); }
+
+.review {
+  padding: 16px 18px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+}
+.review-name { font-weight: 700; }
+.review-comment { margin: 6px 0 0; }
+
+/* ---------------------------------------------------------------- tables (manage books, FAQ answers) */
+
+.table-card {
+  overflow-x: auto;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+
+th {
+  padding: 12px 16px;
+  background: var(--table-head);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+td { padding: 12px 16px; border-top: 2px solid var(--row-line); }
+td.title-cell { font-weight: 700; }
+.row-buttons { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ---------------------------------------------------------------- form */
+
+.form-layout { display: flex; flex-wrap: wrap; gap: 40px; }
+
+.book-form {
+  flex: 1;
+  min-width: 260px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+.book-form .wide { grid-column: span 2; }
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+input, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+}
+input[readonly] { background: var(--table-head); }
+
+.form-buttons { display: flex; gap: 12px; justify-content: flex-end; }
+
+/* ---------------------------------------------------------------- Admin FAQ */
+
+.faq-select { max-width: 720px; font-weight: 700; }
+.faq-answer { display: flex; flex-direction: column; gap: 12px; }
+.empty-answer { margin: 0; padding: 16px; }
+summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 14px;
+}
+
+/* ---------------------------------------------------------------- Admin 2 · Database (view any table) */
+
+.explore-table { max-width: 360px; }
+
+/* Column name you can click to sort */
+.sort-button {
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+/* Filter dropdown under each column name */
+.column-filter {
+  min-width: 90px;
+  min-height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* ---------------------------------------------------------------- delete popup */
+
+.dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 32px;
+  border: 2px solid var(--ink);
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  text-align: center;
+}
+.dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.dialog::backdrop { background: rgba(43, 42, 51, 0.35); }
+.dialog-buttons { display: flex; gap: 12px; }
+
+/* ---------------------------------------------------------------- phones */
+
+@media (max-width: 600px) {
+  h1 { font-size: 28px; }
+  .cover-large { width: 100%; height: 240px; }
+  .cover-medium { display: none; }
+  .book-form { grid-template-columns: 1fr; }
+  .book-form .wide { grid-column: auto; }
+}
