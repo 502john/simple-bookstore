@@ -27,12 +27,17 @@ def client(tmp_path):
 NEW_BOOK = {
     "ISBN": "9780000000001",
     "title": "Test Book",
-    "authorID": 2,
-    "categoryID": 6,
+    "authorIDs": [2],
+    "categoryIDs": [6],
     "publicationYear": 2025,
     "price": 9.99,
     "stockQuantity": 3,
 }
+
+
+def names(items, key):
+    """['Mystery', 'Thriller'] from [{'categoryName': 'Mystery', ...}, ...]"""
+    return [item[key] for item in items]
 
 
 # ---------------------------------------------------------------- read
@@ -40,8 +45,8 @@ NEW_BOOK = {
 def test_list_books(client):
     books = client.get("/api/books").json()
     assert [b["title"] for b in books] == ["A Map of Nowhere", "Beyond the Pines", "Midnight Train", "The Last Lighthouse"]
-    assert books[2]["authorName"] == "Miles Bennett"
-    assert books[2]["categoryName"] == "Mystery"
+    assert names(books[2]["authors"], "authorName") == ["Miles Bennett"]
+    assert names(books[2]["categories"], "categoryName") == ["Mystery"]
 
 
 def test_get_book_with_reviews(client):
@@ -66,8 +71,8 @@ def test_create_book(client):
     response = client.post("/api/books", json=NEW_BOOK)
     assert response.status_code == 201
     book = client.get("/api/books/9780000000001").json()
-    assert book["authorName"] == "Miles Bennett"
-    assert book["categoryName"] == "Romance"
+    assert names(book["authors"], "authorName") == ["Miles Bennett"]
+    assert names(book["categories"], "categoryName") == ["Romance"]
 
 
 def test_create_duplicate_isbn_is_409(client):
@@ -81,19 +86,42 @@ def test_create_rejects_bad_price(client):
 
 
 def test_create_rejects_unknown_author(client):
-    assert client.post("/api/books", json={**NEW_BOOK, "authorID": 999}).status_code == 400
+    assert client.post("/api/books", json={**NEW_BOOK, "authorIDs": [999]}).status_code == 400
     assert client.get("/api/books/9780000000001").status_code == 404
 
 
 def test_update_book(client):
-    changes = {**NEW_BOOK, "title": "Midnight Train (Revised)", "authorID": 3, "categoryID": 7, "price": 21.5}
+    changes = {**NEW_BOOK, "title": "Midnight Train (Revised)", "authorIDs": [3], "categoryIDs": [7], "price": 21.5}
     del changes["ISBN"]
     assert client.put("/api/books/9780306406158", json=changes).status_code == 200
     book = client.get("/api/books/9780306406158").json()
     assert book["title"] == "Midnight Train (Revised)"
-    assert book["authorName"] == "Clara Fraser"
-    assert book["categoryName"] == "Biography"
+    assert names(book["authors"], "authorName") == ["Clara Fraser"]
+    assert names(book["categories"], "categoryName") == ["Biography"]
     assert book["price"] == 21.5
+
+
+def test_book_with_two_categories_and_two_authors_is_listed_once(client):
+    """The junction tables allow many per book; the app shows the book once with all of them."""
+    client.post("/api/books", json={**NEW_BOOK, "authorIDs": [2, 3], "categoryIDs": [2, 4]})
+    books = [b for b in client.get("/api/books").json() if b["ISBN"] == "9780000000001"]
+    assert len(books) == 1
+    assert names(books[0]["authors"], "authorName") == ["Clara Fraser", "Miles Bennett"]
+    assert names(books[0]["categories"], "categoryName") == ["Mystery", "Thriller"]
+
+
+def test_update_keeps_every_checked_category(client):
+    changes = {**NEW_BOOK, "title": "Midnight Train", "categoryIDs": [2, 4]}
+    del changes["ISBN"]
+    client.put("/api/books/9780306406158", json=changes)
+    book = client.get("/api/books/9780306406158").json()
+    assert names(book["categories"], "categoryName") == ["Mystery", "Thriller"]
+
+
+def test_book_needs_at_least_one_author_and_category(client):
+    assert client.post("/api/books", json={**NEW_BOOK, "authorIDs": []}).status_code == 422
+    assert client.post("/api/books", json={**NEW_BOOK, "categoryIDs": []}).status_code == 422
+    assert client.get("/api/books/9780000000001").status_code == 404
 
 
 def test_delete_book_without_orders_or_reviews(client):

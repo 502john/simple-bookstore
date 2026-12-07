@@ -11,7 +11,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from queries import QUERIES
 
@@ -48,6 +48,14 @@ def read_one(sql, params=()):
     return rows[0] if rows else None
 
 
+@app.middleware("http")
+async def always_check_for_new_files(request, call_next):
+    """Make the browser ask for the latest HTML, CSS and JS every time, so code changes show up on refresh."""
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 @app.exception_handler(sqlite3.IntegrityError)
 def bad_data(request, error):
     """A CHECK, NOT NULL or foreign key rule in the schema rejected the data."""
@@ -56,22 +64,32 @@ def bad_data(request, error):
 
 # ---------------------------------------------------------------- books
 
-BOOK_SELECT = """
-SELECT b.ISBN, b.title, b.price, b.publicationYear, b.stockQuantity,
-       a.authorID, a.authorName, c.categoryID, c.categoryName
-FROM BOOK AS b
-LEFT JOIN WRITTEN_BY AS w ON w.ISBN = b.ISBN
-LEFT JOIN AUTHOR AS a ON a.authorID = w.authorID
-LEFT JOIN BOOK_CATEGORY AS bc ON bc.ISBN = b.ISBN
-LEFT JOIN CATEGORY AS c ON c.categoryID = bc.categoryID
-"""
+BOOK_SELECT = "SELECT ISBN, title, price, publicationYear, stockQuantity FROM BOOK"
+
+
+def add_authors_and_categories(book):
+    """Attach the book's authors and categories as lists.
+
+    WRITTEN_BY and BOOK_CATEGORY store one row per pair, so a book can have several of each.
+    """
+    book["authors"] = read_all("""
+        SELECT a.authorID, a.authorName
+        FROM WRITTEN_BY AS w JOIN AUTHOR AS a ON a.authorID = w.authorID
+        WHERE w.ISBN = ? ORDER BY a.authorName
+    """, (book["ISBN"],))
+    book["categories"] = read_all("""
+        SELECT c.categoryID, c.categoryName
+        FROM BOOK_CATEGORY AS bc JOIN CATEGORY AS c ON c.categoryID = bc.categoryID
+        WHERE bc.ISBN = ? ORDER BY c.categoryName
+    """, (book["ISBN"],))
+    return book
 
 
 class BookForm(BaseModel):
     """What the Add / Edit form sends."""
     title: str
-    authorID: int
-    categoryID: int
+    authorIDs: list[int] = Field(min_length=1)
+    categoryIDs: list[int] = Field(min_length=1)
     publicationYear: int
     price: float
     stockQuantity: int
@@ -83,14 +101,15 @@ class NewBook(BookForm):
 
 @app.get("/api/books")
 def list_books():
-    return read_all(BOOK_SELECT + " ORDER BY b.title")
+    return [add_authors_and_categories(book) for book in read_all(BOOK_SELECT + " ORDER BY title")]
 
 
 @app.get("/api/books/{isbn}")
 def get_book(isbn: str):
-    book = read_one(BOOK_SELECT + " WHERE b.ISBN = ?", (isbn,))
+    book = read_one(BOOK_SELECT + " WHERE ISBN = ?", (isbn,))
     if book is None:
         raise HTTPException(404, "Book not found")
+    add_authors_and_categories(book)
     book["reviews"] = read_all("""
         SELECT cu.name, r.userComment
         FROM REVIEW AS r
@@ -99,6 +118,16 @@ def get_book(isbn: str):
         ORDER BY cu.name
     """, (isbn,))
     return book
+
+
+def save_authors_and_categories(db, isbn, book):
+    """Replace the book's WRITTEN_BY and BOOK_CATEGORY rows with one row per checked box."""
+    db.execute("DELETE FROM WRITTEN_BY WHERE ISBN = ?", (isbn,))
+    db.execute("DELETE FROM BOOK_CATEGORY WHERE ISBN = ?", (isbn,))
+    for author_id in book.authorIDs:
+        db.execute("INSERT INTO WRITTEN_BY (authorID, ISBN) VALUES (?, ?)", (author_id, isbn))
+    for category_id in book.categoryIDs:
+        db.execute("INSERT INTO BOOK_CATEGORY (categoryID, ISBN) VALUES (?, ?)", (category_id, isbn))
 
 
 @app.post("/api/books", status_code=201)
@@ -110,8 +139,7 @@ def create_book(book: NewBook):
             "INSERT INTO BOOK (ISBN, title, publicationYear, price, stockQuantity) VALUES (?, ?, ?, ?, ?)",
             (book.ISBN, book.title, book.publicationYear, book.price, book.stockQuantity),
         )
-        db.execute("INSERT INTO WRITTEN_BY (authorID, ISBN) VALUES (?, ?)", (book.authorID, book.ISBN))
-        db.execute("INSERT INTO BOOK_CATEGORY (categoryID, ISBN) VALUES (?, ?)", (book.categoryID, book.ISBN))
+        save_authors_and_categories(db, book.ISBN, book)
     return get_book(book.ISBN)
 
 
@@ -123,11 +151,7 @@ def update_book(isbn: str, book: BookForm):
             "UPDATE BOOK SET title = ?, publicationYear = ?, price = ?, stockQuantity = ? WHERE ISBN = ?",
             (book.title, book.publicationYear, book.price, book.stockQuantity, isbn),
         )
-        # The form has one author and one category, so replace whatever was there.
-        db.execute("DELETE FROM WRITTEN_BY WHERE ISBN = ?", (isbn,))
-        db.execute("INSERT INTO WRITTEN_BY (authorID, ISBN) VALUES (?, ?)", (book.authorID, isbn))
-        db.execute("DELETE FROM BOOK_CATEGORY WHERE ISBN = ?", (isbn,))
-        db.execute("INSERT INTO BOOK_CATEGORY (categoryID, ISBN) VALUES (?, ?)", (book.categoryID, isbn))
+        save_authors_and_categories(db, isbn, book)
     return get_book(isbn)
 
 

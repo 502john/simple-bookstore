@@ -22,9 +22,19 @@ export function esc(value) {
   return div.innerHTML;
 }
 
-// Cover color comes from the book's category.
+// Cover color comes from the book's first category.
 export function coverColor(book) {
-  return COVER_COLORS[(book.categoryID ?? 0) % COVER_COLORS.length];
+  const first = book.categories?.[0];
+  return COVER_COLORS[(first ? first.categoryID : 0) % COVER_COLORS.length];
+}
+
+// A book can have several authors and categories: show them as "A, B".
+export function authorNames(book) {
+  return book.authors.map((a) => a.authorName).join(", ");
+}
+
+export function categoryNames(book) {
+  return book.categories.map((c) => c.categoryName).join(", ");
 }
 
 export function money(price) {

@@ -2,6 +2,9 @@
 .DS_Store
 Thumbs.db
 
+# Word lock files (exist only while a document is open)
+~$*
+
 # Editors / IDEs
 .vscode/
 .idea/

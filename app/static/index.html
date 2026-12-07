@@ -85,11 +85,11 @@
         <form id="book-form" class="book-form">
           <label class="wide">Title<input name="title" required></label>
           <label>ISBN<input name="ISBN" required></label>
-          <label>Author<select name="authorID" id="author-select" required></select></label>
-          <label>Category<select name="categoryID" id="category-select" required></select></label>
           <label>Publication year<input name="publicationYear" type="number" required></label>
           <label>Price ($)<input name="price" type="number" step="0.01" min="0.01" required></label>
           <label>Stock quantity<input name="stockQuantity" type="number" min="0" required></label>
+          <fieldset class="wide"><legend>Authors</legend><div class="checks" id="author-checks"></div></fieldset>
+          <fieldset class="wide"><legend>Categories</legend><div class="checks" id="category-checks"></div></fieldset>
           <p class="error wide" id="form-error"></p>
           <div class="form-buttons wide">
             <a class="button" href="#admin">Cancel</a>

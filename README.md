@@ -43,10 +43,10 @@ Each trace below reads left to right: **what you click -> JavaScript function ->
 
 ```
  Shelf -> showShelf() -> GET /api/books -> list_books()
-                                            SELECT title, price, authorName, categoryName ...
-                                            FROM BOOK
-                                            LEFT JOIN WRITTEN_BY    -> AUTHOR
-                                            LEFT JOIN BOOK_CATEGORY -> CATEGORY
+                                            SELECT title, price, ... FROM BOOK
+                                            + each book's authors    (WRITTEN_BY    -> AUTHOR)
+                                            + each book's categories (BOOK_CATEGORY -> CATEGORY)
+                                            as lists, so a book with 2 categories is shown once
 
  Category pills filter the same list in the browser. No new query.
 ```
@@ -70,11 +70,12 @@ The Add / Edit form lives in `js/form.js`.
  |                                                                                           |
  |  table     loadManageBooks() -> GET    /api/books        -> list_books()                  |
  |                                                                                           |
- |  + Add     showForm("")      -> GET    /api/authors      -> list_authors()     dropdowns  |
+ |  + Add     showForm("")      -> GET    /api/authors      -> list_authors()    checkboxes  |
  |  Edit      showForm(isbn)       GET    /api/categories   -> list_categories()             |
  |                                                                                           |
  |  Save      saveForm()        -> POST   /api/books        -> create_book()                 |
- |                                   INSERT INTO BOOK, WRITTEN_BY, BOOK_CATEGORY             |
+ |                                   INSERT INTO BOOK + one WRITTEN_BY / BOOK_CATEGORY row   |
+ |                                     per checked author / category                         |
  |                              -> PUT    /api/books/{isbn} -> update_book()                 |
  |                                   UPDATE BOOK, replace its WRITTEN_BY + BOOK_CATEGORY     |
  |                                                                                           |

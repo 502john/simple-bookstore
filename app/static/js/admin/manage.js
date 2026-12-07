@@ -1,6 +1,6 @@
 // Admin 1 · Manage books: the books table, and the delete popup.
 
-import { api, coverColor, esc, money, plural } from "../helpers.js";
+import { api, authorNames, categoryNames, coverColor, esc, money, plural } from "../helpers.js";
 import { showAdmin } from "./admin.js";
 
 let bookToDelete = null; // book shown in the delete popup
@@ -13,8 +13,8 @@ export async function loadManageBooks() {
     <tr>
       <td><div class="cover cover-spine ${coverColor(book)}"></div></td>
       <td class="title-cell">${esc(book.title)}</td>
-      <td>${esc(book.authorName ?? "")}</td>
-      <td>${esc(book.categoryName ?? "")}</td>
+      <td>${esc(authorNames(book))}</td>
+      <td>${esc(categoryNames(book))}</td>
       <td>${money(book.price)}</td>
       <td>${book.stockQuantity}</td>
       <td>

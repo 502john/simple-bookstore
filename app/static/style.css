@@ -252,6 +252,26 @@ input[readonly] { background: var(--table-head); }
 
 .form-buttons { display: flex; gap: 12px; justify-content: flex-end; }
 
+/* Authors and Categories: a row of checkbox pills */
+fieldset { margin: 0; padding: 0; border: none; min-width: 0; }
+legend { margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 800; color: var(--muted); }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+label.check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+label.check input { width: auto; min-height: 0; margin: 0; }
+
 /* ---------------------------------------------------------------- Admin FAQ */
 
 .faq-select { max-width: 720px; font-weight: 700; }

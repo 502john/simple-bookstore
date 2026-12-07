@@ -1,6 +1,6 @@
 // Book screen (#book/ISBN): one book with its reviews.
 
-import { api, coverColor, esc, money, showScreen } from "./helpers.js";
+import { api, authorNames, categoryNames, coverColor, esc, money, showScreen } from "./helpers.js";
 
 export async function showBook(isbn) {
   showScreen("book");
@@ -22,9 +22,9 @@ export async function showBook(isbn) {
     <div class="cover cover-large ${coverColor(book)}">${esc(book.title)}</div>
     <div class="book-info">
       <div>
-        <div class="category-label">${esc(book.categoryName ?? "")}</div>
+        <div class="category-label">${esc(categoryNames(book))}</div>
         <h1>${esc(book.title)}</h1>
-        <p class="author-line">by ${esc(book.authorName ?? "Unknown author")}</p>
+        <p class="author-line">by ${esc(authorNames(book) || "Unknown author")}</p>
       </div>
       <div class="chips">
         <span class="chip">${money(book.price)}</span>

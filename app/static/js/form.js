@@ -10,39 +10,57 @@ export async function showForm(isbn) {
   document.getElementById("form-error").textContent = "";
 
   const [authors, categories] = await Promise.all([api("/api/authors"), api("/api/categories")]);
-  document.getElementById("author-select").innerHTML = authors
-    .map((a) => `<option value="${a.authorID}">${esc(a.authorName)}</option>`).join("");
-  document.getElementById("category-select").innerHTML = categories
-    .map((c) => `<option value="${c.categoryID}">${esc(c.categoryName)}</option>`).join("");
-
   const book = isbn ? await api(`/api/books/${encodeURIComponent(isbn)}`) : null;
   document.getElementById("form-title").textContent = book ? "Edit book" : "Add book";
   form.ISBN.readOnly = Boolean(book); // the ISBN is the key, so it can't change after creation
 
   if (book) {
-    for (const field of ["title", "ISBN", "authorID", "categoryID", "publicationYear", "price", "stockQuantity"]) {
+    for (const field of ["title", "ISBN", "publicationYear", "price", "stockQuantity"]) {
       form[field].value = book[field] ?? "";
     }
   }
+
+  // One checkbox per author and category; the book's current ones start checked
+  const hasAuthor = (id) => book?.authors.some((a) => a.authorID === id);
+  const hasCategory = (id) => book?.categories.some((c) => c.categoryID === id);
+  document.getElementById("author-checks").innerHTML = authors
+    .map((a) => checkbox("authorIDs", a.authorID, a.authorName, hasAuthor(a.authorID))).join("");
+  document.getElementById("category-checks").innerHTML = categories
+    .map((c) => checkbox("categoryIDs", c.categoryID, c.categoryName, hasCategory(c.categoryID))).join("");
 
   const cover = document.getElementById("form-cover");
   cover.className = `cover cover-medium ${book ? coverColor(book) : ""}`;
   cover.textContent = book ? book.title : "New book";
 }
 
+function checkbox(name, value, label, checked) {
+  return `<label class="check"><input type="checkbox" name="${name}" value="${value}" ${checked ? "checked" : ""}>${esc(label)}</label>`;
+}
+
+// Values of the checked boxes, e.g. [2, 4]
+function checkedValues(form, name) {
+  return [...form.querySelectorAll(`[name="${name}"]:checked`)].map((box) => Number(box.value));
+}
+
 async function saveForm(event) {
   event.preventDefault();
   const form = event.target;
+  const error = document.getElementById("form-error");
   const book = {
     ISBN: form.ISBN.value.trim(),
     title: form.title.value.trim(),
-    authorID: Number(form.authorID.value),
-    categoryID: Number(form.categoryID.value),
+    authorIDs: checkedValues(form, "authorIDs"),
+    categoryIDs: checkedValues(form, "categoryIDs"),
     publicationYear: Number(form.publicationYear.value),
     price: Number(form.price.value),
     stockQuantity: Number(form.stockQuantity.value),
   };
   const isEdit = form.ISBN.readOnly;
+
+  if (!book.authorIDs.length || !book.categoryIDs.length) {
+    error.textContent = "Pick at least one author and one category.";
+    return;
+  }
 
   try {
     if (isEdit) {
@@ -51,8 +69,8 @@ async function saveForm(event) {
       await api("/api/books", { method: "POST", body: JSON.stringify(book) });
     }
     location.hash = "#admin";
-  } catch (error) {
-    document.getElementById("form-error").textContent = error.message;
+  } catch (problem) {
+    error.textContent = problem.message;
   }
 }
 
